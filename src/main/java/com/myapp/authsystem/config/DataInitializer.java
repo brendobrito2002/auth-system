@@ -24,10 +24,10 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (userRepository.findByEmail("admin@todoapp.com").isEmpty()) {
+        if (userRepository.findByEmail("admin@authsystem.com").isEmpty()) {
             User admin = User.builder()
                     .name("Administrador")
-                    .email("admin@todoapp.com")
+                    .email("admin@authsystem.com")
                     .password(passwordEncoder.encode("admin123"))
                     .role(Role.ADMIN)
                     .build();
