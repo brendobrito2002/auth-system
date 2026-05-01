@@ -1,5 +1,10 @@
 package com.myapp.authsystem.model.entity;
 
+import java.time.LocalDateTime;
+
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
 import com.myapp.authsystem.model.enums.Role;
 
 import lombok.*;
@@ -30,4 +35,12 @@ public class User {
 	@Column(nullable = false)
 	@Builder.Default
 	private Role role = Role.USER;
+	
+	@Column(name = "created_at",nullable = false, updatable = false)
+	@CreationTimestamp
+	private LocalDateTime createdAt;
+
+	@Column(name = "updated_at",nullable = false)
+	@UpdateTimestamp
+	private LocalDateTime updatedAt;
 }
