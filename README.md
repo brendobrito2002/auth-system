@@ -30,13 +30,9 @@ O projeto pode ser executado em dois modos:
 - **Docker**: utilizando containers para banco e aplicação
 - **Local**: utilizando PostgreSQL instalado na máquina
 
----
-
 ## Configuração
 
-### Com Docker
-
-Renomeie o arquivo `.env.example` para `.env` e preencha com os valores desejados:
+Renomeie o arquivo `.env.example` para `.env` (na raiz do projeto) e preencha com os valores desejados:
 
 ```env
 DB_NAME=authsystem_db
@@ -44,82 +40,64 @@ DB_USER=authsystem
 DB_PASSWORD=authsystem
 JWT_SECRET=seu_secret_aqui_com_no_minimo_32_caracteres_e_muito_seguro
 JWT_EXPIRATION=3600000
-````
+```
 
----
+> Os valores acima são apenas exemplos, use os que preferir. O `JWT_SECRET` deve ter no mínimo 32 caracteres.
 
-### Sem Docker
+Crie os arquivos abaixo em `src/main/resources/`. São apenas exemplos: configure como preferir.
 
-Crie o arquivo `src/main/resources/application.properties` com o seguinte conteúdo:
+**`application.properties`** (comum aos dois modos)
 
 ```properties
 spring.application.name=auth-system
 server.port=8080
 
-spring.datasource.url=jdbc:postgresql://localhost:5432/authsystem_db
-spring.datasource.username=seu_usuario
-spring.datasource.password=sua_senha
-spring.datasource.driver-class-name=org.postgresql.Driver
+spring.config.import=optional:file:.env[.properties]
+spring.profiles.active=${SPRING_PROFILES_ACTIVE:local}
 
 spring.jpa.hibernate.ddl-auto=validate
-spring.jpa.show-sql=true
+spring.jpa.open-in-view=false
+spring.jpa.show-sql=false
 
 spring.flyway.enabled=true
 spring.flyway.locations=classpath:db/migration
 
-jwt.secret=seu_secret_aqui_com_no_minimo_32_caracteres_e_muito_seguro
-jwt.access-token-expiration=3600000
+jwt.access-token-expiration=${JWT_EXPIRATION:3600000}
 ```
 
-> **Atenção:** o valor de `jwt.secret` deve ter no mínimo 32 caracteres para o algoritmo HMAC funcionar corretamente.
-> Certifique-se também de que o PostgreSQL local esteja rodando na porta `5432`.
+**`application-local.properties`** (sem Docker)
 
----
+```properties
+spring.datasource.url=jdbc:postgresql://localhost:5432/${DB_NAME}
+spring.datasource.username=${DB_USER}
+spring.datasource.password=${DB_PASSWORD}
+
+jwt.secret=${JWT_SECRET}
+spring.jpa.show-sql=true
+```
+
+**`application-docker.properties`** (com Docker)
+
+```properties
+spring.datasource.url=jdbc:postgresql://${DB_HOST:db}:5432/${DB_NAME}
+spring.datasource.username=${DB_USER}
+spring.datasource.password=${DB_PASSWORD}
+
+jwt.secret=${JWT_SECRET}
+```
 
 ## Como executar
-
-### Com Docker
-
-**Pré-requisitos:** Docker e Docker Compose instalados.
 
 ```bash
 git clone https://github.com/brendobrito2002/auth-system.git
 cd auth-system
 ```
 
-Renomeie o arquivo `.env.example` para `.env` e preencha os valores, depois execute:
+### Com Docker
 
 ```bash
 docker compose up --build
 ```
-
----
-
-### Acessando o banco via pgAdmin  (Docker)
-
-Para conectar no banco que está rodando no Docker:
-
-* **Host:** localhost
-* **Port:** 5433
-* **Database:** authsystem_db
-* **User:** authsystem
-* **Password:** (definido no `.env`)
-
----
-
-A aplicação sobe em `http://localhost:8080`.
-
-Na primeira execução:
-
-* O Flyway cria automaticamente a tabela `users`
-* Um usuário administrador é criado automaticamente com as seguintes credenciais:
-
-```
-Email: admin@authsystem.com
-Senha: admin123
-```
-
----
 
 Para encerrar:
 
@@ -133,46 +111,37 @@ Para encerrar e remover os dados do banco:
 docker compose down -v
 ```
 
----
-
 ### Sem Docker
 
-**Pré-requisitos:** Java 21, Maven e PostgreSQL instalados.
-
-Crie o banco de dados:
+Crie o usuário e o banco:
 
 ```sql
-CREATE DATABASE authsystem_db;
+CREATE USER authsystem WITH PASSWORD 'authsystem';
+CREATE DATABASE authsystem_db OWNER authsystem;
 ```
 
-Configure o `application.properties` conforme a seção acima, ajustando usuário e senha, e execute:
+Execute:
 
 ```bash
-git clone https://github.com/brendobrito2002/auth-system.git
-cd auth-system
 ./mvnw spring-boot:run
 ```
 
+---
+
 A aplicação sobe em `http://localhost:8080`.
 
----
+Na primeira execução:
 
-## Observação importante sobre banco de dados
+- O Flyway cria automaticamente a tabela `users`
+- Um usuário administrador é criado automaticamente:
 
-Ao utilizar Docker e PostgreSQL local ao mesmo tempo, você terá **dois bancos diferentes**:
+```
+Email: admin@authsystem.com
+Senha: admin123
+```
+> Credenciais de exemplo: altere como preferir.
 
-- Docker → roda na porta **5433**
-- PostgreSQL local → normalmente roda na porta **5432**
-
-Eles **não compartilham dados automaticamente**.
-
-Ou seja:
-- Dados criados no Docker **não aparecem no banco local**
-- Dados do banco local **não aparecem no Docker**
-
----
-
-## Endpoints
+## Endpoints (exemplos)
 
 ### Cadastro
 
@@ -184,6 +153,17 @@ Content-Type: application/json
   "name": "João Silva",
   "email": "joao@email.com",
   "password": "senha123"
+}
+```
+
+Resposta esperada:
+
+```json
+{
+  "success": true,
+  "message": "Usuário registrado com sucesso!",
+  "data": null,
+  "timestamp": "2026-11-30T00:12:31.2889132"
 }
 ```
 
@@ -199,14 +179,46 @@ Content-Type: application/json
 }
 ```
 
-### Endpoint protegido (requer token)
+Resposta esperada:
 
-```http
-GET /api/test/protected
-Authorization: Bearer {token}
+```json
+{
+  "success": true,
+  "message": "Login realizado com sucesso",
+  "data": {
+    "accessToken": "eyJhbGciOiJIUzM4NCJ9...",
+    "tokenType": "Bearer"
+  },
+  "timestamp": "2026-11-30T00:12:53.2164489"
+}
 ```
 
----
+### Usuário autenticado
+
+```http
+GET /api/auth/me
+Authorization: Bearer {accessToken}
+```
+
+O `accessToken` é o retornado pelo login.
+
+Resposta esperada:
+
+```json
+{
+  "success": true,
+  "message": null,
+  "data": {
+    "email": "joao@email.com",
+    "authorities": [
+      {
+        "authority": "ROLE_USER"
+      }
+    ]
+  },
+  "timestamp": "2026-11-30T00:13:55.0262373"
+}
+```
 
 ## Estrutura do projeto
 
@@ -220,8 +232,6 @@ src/main/java/com/myapp/authsystem/
 ├── repository/        # Acesso ao banco de dados
 └── service/           # Regras de negócio
 ```
-
----
 
 ## Testes
 
