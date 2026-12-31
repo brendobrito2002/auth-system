@@ -42,4 +42,5 @@ Thumbs.db
 
 ### Application configs ###
 src/main/resources/application.properties
+src/main/resources/application-docker.properties
 .env
