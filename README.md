@@ -4,14 +4,16 @@ Sistema de autenticação genérico desenvolvido como projeto de prática, com o
 
 ## Tecnologias
 
-- Java 21
-- Spring Boot 3.4.4
+- Java 25
+- Spring Boot 4.2.1
 - Spring Security
 - Spring Data JPA
-- PostgreSQL
-- JWT (jjwt 0.12.6)
+- PostgreSQL 16
+- JWT 0.13.0
 - Flyway
 - Lombok
+- Maven
+- Docker e Docker Compose
 - JUnit 5 + Mockito
 
 ## Funcionalidades
